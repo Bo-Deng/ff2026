@@ -52,7 +52,29 @@ def main():
     teams=[]
     for r in roster:
         s=r['settings']; name=users[r['owner_id']]
-        teams.append(dict(id=r['roster_id'],name=aliases.get(name,name),players=sorted(set((r['players'] or [])+(r['reserve'] or []))),reserve=(r['reserve'] or [])+(r.get('taxi') or []),wins=s['wins'],losses=s['losses'],ties=s['ties'],pf=s['fpts']+s['fpts_decimal']/100,pa=s['fpts_against']+s['fpts_against_decimal']/100))
+        teams.append(dict(id=r['roster_id'],name=aliases.get(name,name),players=sorted(set((r['players'] or [])+(r['reserve'] or []))),reserve=(r['reserve'] or [])+(r.get('taxi') or []),wins=s['wins'],losses=s['losses'],ties=s['ties']))
+    # Sleeper can post a final matchup correction before updating its roster totals.
+    totals = {team['id']: {'pf': 0.0, 'pa': 0.0, 'wins': 0, 'losses': 0, 'ties': 0} for team in teams}
+    for week in range(1, completed + 1):
+        games = {}
+        matchups = payload[f'match-{week}']
+        assert len(matchups) == len(teams) and {row['roster_id'] for row in matchups} == totals.keys()
+        for row in matchups:
+            games.setdefault(row['matchup_id'], []).append(row)
+        assert len(games) * 2 == len(teams) and all(len(pair) == 2 for pair in games.values())
+        for a, b in games.values():
+            for me, opponent in ((a, b), (b, a)):
+                record = totals[me['roster_id']]
+                score, other = me['points'], opponent['points']
+                record['pf'] += score
+                record['pa'] += other
+                outcome = 'wins' if score > other else 'losses' if score < other else 'ties'
+                record[outcome] += 1
+    for team in teams:
+        record = totals[team['id']]
+        assert all(team[k] == record[k] for k in ('wins', 'losses', 'ties')), 'Sleeper standings and final results disagree'
+        for key in ('pf', 'pa'):
+            team[key] = round(record[key], 2)
     # Confirm game completion independently; never infer finality from a nonzero score.
     dates = sorted({row['date'][:10].replace('-', '') for row in payload[f'proj-{first}'] if row.get('date') and row['stats'].get('gp',0)>0})
     assert dates

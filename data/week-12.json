@@ -1,0 +1,79 @@
+{
+  "week": 12,
+  "season": 2026,
+  "as_of": "2026-12-01T06:02:55.335976+00:00",
+  "matchups": [
+    {
+      "matchup_id": 1,
+      "teams": [
+        {
+          "roster_id": 3,
+          "name": "andwxu",
+          "points": 178.69
+        },
+        {
+          "roster_id": 7,
+          "name": "Alexis",
+          "points": 176.05
+        }
+      ],
+      "winner": "andwxu",
+      "winner_id": 3,
+      "margin": 2.64
+    },
+    {
+      "matchup_id": 2,
+      "teams": [
+        {
+          "roster_id": 5,
+          "name": "paulapun",
+          "points": 176.69
+        },
+        {
+          "roster_id": 8,
+          "name": "JuliusKoko",
+          "points": 141.04
+        }
+      ],
+      "winner": "paulapun",
+      "winner_id": 5,
+      "margin": 35.65
+    },
+    {
+      "matchup_id": 3,
+      "teams": [
+        {
+          "roster_id": 1,
+          "name": "btbchip",
+          "points": 236.04
+        },
+        {
+          "roster_id": 4,
+          "name": "riripanini",
+          "points": 151.67
+        }
+      ],
+      "winner": "btbchip",
+      "winner_id": 1,
+      "margin": 84.37
+    },
+    {
+      "matchup_id": 4,
+      "teams": [
+        {
+          "roster_id": 2,
+          "name": "RoyalCobalt",
+          "points": 172.27
+        },
+        {
+          "roster_id": 6,
+          "name": "jasmiine",
+          "points": 166.94
+        }
+      ],
+      "winner": "RoyalCobalt",
+      "winner_id": 2,
+      "margin": 5.33
+    }
+  ]
+}

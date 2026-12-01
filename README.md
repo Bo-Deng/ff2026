@@ -1,6 +1,6 @@
 # roblox & friends — Fantasy league newsletter
 
-Static public archive of weekly statistical reports. Includes Weeks 9–11 of the 2026 season, annotated matchup graphs, and a shared methodology page.
+Static public archive of weekly statistical reports. Includes 2026 weekly results, annotated matchup graphs, and a shared methodology page.
 
 ## Publish with GitHub Pages
 
@@ -34,13 +34,13 @@ Attribution: Sleeper league data and projections; nflverse/nflfastR play-by-play
 
 ## League dashboard
 
-The homepage shows standings after Week 11, optimized Week 12 lineups and win odds, and playoff/bye/championship probabilities from 100,000 simulated seasons. Assumptions and snapshot time are visible on the page.
+The homepage shows standings through the latest completed week, optimized lineups and win odds for the forecast week, and playoff/bye/championship probabilities from 100,000 simulated seasons. Assumptions and snapshot time are visible on the page.
 
 - The raw forecast input stays outside this public repository. It contains rosters, weekly projections, schedule, uncertainty parameters and weekly replacement levels under `replacements`.
 - `scripts/simulate_season.py --input /path/to/private-forecast-input.json` optimizes each team's lineup and regenerates the display-only `data/dashboard.json`. Running it locally requires NumPy and SciPy. It does not fetch data.
 - `scripts/dashboard_view.py` renders the dashboard; the Pages build only needs the Python standard library.
 
-Week 12 excludes current Out/IR players and reserve slots. Future weeks permit projected recovery and reserve activation. No actual waiver transactions, competitive claims, new injuries or trades are modeled. Unavoidable empty slots use generic replacement forecasts: the median of the top five unrostered projected players at the position for each week. FLEX uses the best RB/WR/TE baseline. These fill only vacancies and include position-level uncertainty. The six-team fixed bracket starts Week 15, with two byes and the championship in Week 17.
+The forecast week excludes current Out/IR players and reserve slots. Future weeks permit projected recovery and reserve activation. No actual waiver transactions, competitive claims, new injuries or trades are modeled. Unavoidable empty slots use generic replacement forecasts: the median of the top five unrostered projected players at the position for each week. FLEX uses the best RB/WR/TE baseline. These fill only vacancies and include position-level uncertainty. The six-team fixed bracket starts Week 15, with two byes and the championship in Week 17.
 
 Updating the site does not automatically refresh source projections. Refresh frozen inputs before rerunning the season model. Scores are experimental model draws, not Sleeper's official odds.
 

@@ -5,7 +5,7 @@ Run: python scripts/report_week.py --private-dir /tmp/current-run --week 10
 Expected files: league/users/players/rosters/match-W/stats-W/proj-W.json,
 preceding stats and matchups, playerids.csv and pbp-2026.parquet.
 """
-import argparse, collections, datetime, html, json, math, statistics, textwrap
+import argparse, collections, datetime, html, json, math, re, statistics, textwrap
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import numpy as np
@@ -17,6 +17,27 @@ import matplotlib.pyplot as plt
 from refresh_forecast import DEF_COUNTERS
 
 R=Path(__file__).resolve().parents[1]
+LATERAL = re.compile(r'\bLateral to (\d+)-(.+?) to [^.]+? for (?:(-?\d+) yards?|no gain)\b')
+
+def pass_laterals(row, player_numbers, reverse):
+    """Return receiving yardage credits in play order, without adding catches."""
+    description = row['desc']
+    count = description.count('Lateral to ')
+    if count < 2:
+        sid = reverse.get(row['lateral_receiver_player_id'])
+        return [(sid, row['lateral_receiving_yards'])] if sid else []
+
+    # nflverse exposes a single lateral recipient even on a multi-lateral play.
+    # Recover the full chain from the recorded play and check its yardage total.
+    chain = LATERAL.findall(description)
+    assert len(chain) == count, f"Incomplete lateral chain on play {row['play_id']}"
+    credits = []
+    for number, name, yards in chain:
+        key = (row['posteam'], int(number), name.casefold())
+        sid, = player_numbers[key]
+        credits.append((sid, int(yards or 0)))
+    assert row['receiving_yards'] + sum(yards for _, yards in credits) == row['passing_yards']
+    return credits
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--private-dir',required=True,type=Path);p.add_argument('--week',required=True,type=int);a=p.parse_args();w=a.week
@@ -32,6 +53,12 @@ def main():
         assert abs(sum(m['starters_points'])-m['points'])<.011,'Effective lineup score mismatch'
         assert len(m['starters'])==len(set(m['starters'])), 'Duplicate effective starter'
     stats={s['player_id']:s for s in read(f'stats-{w}')}
+    player_numbers=collections.defaultdict(set)
+    for sid, row in stats.items():
+        player = players.get(sid, {})
+        first, last, number = (player.get(k) for k in ('first_name','last_name','number'))
+        if first and last and number is not None:
+            player_numbers[(row['team'],int(number),f'{first[0]}.{last}'.casefold())].add(sid)
     history=collections.defaultdict(list)
     for week in range(1,w):
         for row in read(f'stats-{week}'):
@@ -71,9 +98,9 @@ def main():
     events=[];totals=collections.defaultdict(float)
     for row in pbp.fillna(0).to_dict('records'):
         delta=collections.defaultdict(float)
-        def add(gsis,key,value):
-            sid=reverse.get(gsis)
+        def add_player(sid,key,value):
             if sid in selected:delta[sid]+=scoring.get(key,0)*float(value or 0)
+        def add(gsis,key,value):add_player(reverse.get(gsis),key,value)
         if row['play_type']=='no_play':continue
         two=row['two_point_attempt']==1
         if two:
@@ -87,7 +114,10 @@ def main():
             add(row['passer_player_id'],'pass_int',row['interception'])
             add(row['receiver_player_id'],'rec',row['complete_pass'])
             add(row['receiver_player_id'],'rec_yd',row['receiving_yards'])
-            add(row['receiver_player_id'],'rec_td',row['pass_touchdown'])
+            lateral_credits = pass_laterals(row, player_numbers, reverse) if row['complete_pass'] else []
+            for sid, yards in lateral_credits:add_player(sid,'rec_yd',yards)
+            receiving_td = lateral_credits[-1][0] if lateral_credits else reverse.get(row['receiver_player_id'])
+            add_player(receiving_td,'rec_td',row['pass_touchdown'])
             add(row['rusher_player_id'],'rush_yd',row['rushing_yards'])
             add(row['rusher_player_id'],'rush_td',row['rush_touchdown'])
         if row['fumble_lost']:
@@ -162,9 +192,10 @@ def main():
         xgap=0
         for start,end in windows[:-1]:
             xgap+=(end-start)/3600;ax.axvspan(xgap,xgap+.35,color='#dddddd',hatch='///',alpha=.45);xgap+=.35
-        ticks=[];labels=[]
-        for start,end in windows:
-            ticks.extend([compress(start),compress(end)]);labels.extend([datetime.datetime.fromtimestamp(start,ZoneInfo('America/Los_Angeles')).strftime('%a %I:%M %p'),datetime.datetime.fromtimestamp(end,ZoneInfo('America/Los_Angeles')).strftime('%I:%M %p')])
+        # Adjacent window-end and window-start ticks would overlap at a compressed gap.
+        tick_times = [start for start, _ in windows] + [windows[-1][1]]
+        ticks = [compress(t) for t in tick_times]
+        labels = [datetime.datetime.fromtimestamp(t,ZoneInfo('America/Los_Angeles')).strftime('%a %I:%M %p') for t in tick_times]
         ax.set_xticks(ticks,labels,fontsize=8,rotation=18);ax.set_xlabel('Pacific time · hatched no-game gaps compressed')
         top=sorted(pivots,key=lambda p:abs(p['effect']),reverse=True)[:3]
         for i,pivot in enumerate(top):

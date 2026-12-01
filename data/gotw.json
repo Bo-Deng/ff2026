@@ -138,10 +138,12 @@
       "week": 12,
       "teams": [
         {
-          "name": "RoyalCobalt"
+          "name": "RoyalCobalt",
+          "points": 172.27
         },
         {
-          "name": "jasmiine"
+          "name": "jasmiine",
+          "points": 166.94
         }
       ]
     },
