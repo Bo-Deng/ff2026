@@ -44,4 +44,5 @@ def render(data, completed_week, next_week, in_progress=False):
         a,b=g['teams'];winner,loser=outcome(g)
         history_rows += f'<tr><td>{g["week"]}</td><td>{E(a["name"])} vs. {E(b["name"])}</td><td class="num">{a["points"]:.2f}–{b["points"]:.2f}</td><td>{E(loser["name"]) if loser else "Commissioner decision"}</td></tr>'
     history = f'<details class="gotw-history"><summary>Earlier Games of the Week</summary><div class="table"><table><caption>Completed GOTW results</caption><thead><tr><th>Week</th><th>Matchup</th><th>Final score</th><th>Weekly punishment</th></tr></thead><tbody>{history_rows}</tbody></table></div></details>' if history_rows else ''
-    return f'<section id="gotw" class="gotw-section" aria-labelledby="gotw-title"><div class="section-heading"><h2 id="gotw-title">Game of the Week</h2></div><div class="gotw-grid">{result}<article class="gotw-schedule"><h3>Coming up</h3><ol>{upcoming}</ol></article></div>{history}</section>'
+    schedule_body = f'<ol>{upcoming}</ol>' if upcoming else '<p>No upcoming fixture has been announced.</p>'
+    return f'<section id="gotw" class="gotw-section" aria-labelledby="gotw-title"><div class="section-heading"><h2 id="gotw-title">Game of the Week</h2></div><div class="gotw-grid">{result}<article class="gotw-schedule"><h3>Coming up</h3>{schedule_body}</article></div>{history}</section>'

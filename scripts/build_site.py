@@ -28,7 +28,10 @@ method=method.replace('<h2>Sources and attribution</h2>', '''<h2 id="season-fore
 week_labels = {
  'after Week 9': f"after Week {dashboard['completed_week']}",
  'Week 10': f"Week {dashboard['next_week']}",
- 'Weeks 10–14': f"Weeks {dashboard['next_week']}–14",
+ 'Weeks 10–14 follow the actual league schedule and add': (
+     'Week 14 follows the actual league schedule and adds' if dashboard['next_week']==14
+     else f"Weeks {dashboard['next_week']}–14 follow the actual league schedule and add"
+ ),
  'Weeks 10–17': f"Weeks {dashboard['next_week']}–17",
  'Weeks 11–17': f"Weeks {dashboard['next_week']+1}–17",
  'Weeks 1–9 history': f"Weeks 1–{dashboard['completed_week']} history",

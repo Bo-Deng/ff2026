@@ -151,10 +151,12 @@
       "week": 13,
       "teams": [
         {
-          "name": "paulapun"
+          "name": "paulapun",
+          "points": 97.88
         },
         {
-          "name": "Alexis"
+          "name": "Alexis",
+          "points": 153.86
         }
       ]
     }
