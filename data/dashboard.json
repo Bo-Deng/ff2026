@@ -37,7 +37,7 @@
       "ties": 0,
       "pf": 2153.92,
       "rank": 3,
-      "projected": 128.68,
+      "projected": 137.355,
       "playoffs": 1.0,
       "bye": 0.0,
       "champion": 0.06064
@@ -109,7 +109,7 @@
         {
           "name": "riripanini",
           "points": 145.214,
-          "probability": 0.9910177942704639,
+          "probability": 0.7960589581629187,
           "players": [
             {
               "slot": "QB",
@@ -199,8 +199,8 @@
         },
         {
           "name": "Alexis",
-          "points": 128.68,
-          "probability": 0.008982205729536119,
+          "points": 137.355,
+          "probability": 0.20394104183708128,
           "players": [
             {
               "slot": "QB",
@@ -267,10 +267,11 @@
             },
             {
               "slot": "FLEX",
-              "name": "Ollie Gordon II",
-              "points": 0.0,
+              "name": "DK Metcalf",
+              "points": 8.675,
               "replacement": false,
-              "actual": true
+              "actual": false,
+              "autosub": true
             },
             {
               "slot": "K",
