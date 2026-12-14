@@ -35,6 +35,16 @@ class LineupContract(unittest.TestCase):
         self.team['locked']['1']['points']=0
         del self.data['projections']['10']['locked']
         self.assertEqual(self.env['lineup'](self.team,10)['players'][1]['points'],0)
+    def test_projected_autosub_stays_in_flex_and_keeps_scoring_variance(self):
+        self.data['unavailable'].remove('bench')
+        self.team['projected_subs'] = {'2': 'bench'}
+        result = self.env['lineup'](self.team, 10)
+        flex = result['players'][2]
+        self.assertEqual(flex['id'], 'bench')
+        self.assertTrue(flex['autosub'])
+        self.assertFalse(flex['actual'])
+        self.assertEqual(flex['variance'], 400)
+
     def test_future_weeks_release_locks_and_allow_returns(self):
         result=self.env['lineup'](self.team,11)
         self.assertEqual(result['points'],150)

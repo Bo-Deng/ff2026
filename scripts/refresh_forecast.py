@@ -3,8 +3,10 @@
 Uses only the stdlib; simulate_season.py subsequently needs NumPy/SciPy.
 Stops on incomplete source data instead of overwriting the last public forecast.
 """
-import argparse, concurrent.futures, datetime, json, statistics, urllib.request
+import argparse, concurrent.futures, datetime, json, os, statistics, urllib.request
 from pathlib import Path
+
+from sleeper_autosubs import fetch_assignments, projected_subs
 ROOT = Path(__file__).resolve().parents[1]
 LEAGUE = '1392364226512699392'
 BASE = 'https://api.sleeper.app'
@@ -18,6 +20,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--private-dir', type=Path, required=True)
     parser.add_argument('--use-cache', action='store_true', help='Use this run’s already fetched sources')
+    parser.add_argument('--autosubs-file', type=Path, help='Private, week-specific assignments when signed-in API access is unavailable')
     args = parser.parse_args()
     private = args.private_dir.resolve()
     assert not private.is_relative_to(ROOT), 'Private inputs must be outside the public repository'
@@ -141,6 +144,22 @@ def main():
         # Do not invent a baseline: unavailable levels prohibit replacement
         # assignments, but must not block fully rostered/earned lineups.
         replacements[str(w)]={p:{'points':statistics.median(sorted(v,reverse=True)[:5]) if len(v)>=5 else None} for p,v in pool.items()}
+    assignments = {}
+    if token := os.environ.get('SLEEPER_AUTH_TOKEN'):
+        assignments = fetch_assignments(LEAGUE, first, token)
+        assert assignments.keys() == {str(team['id']) for team in teams}, 'Incomplete Sleeper AutoSubs response'
+    elif args.autosubs_file:
+        reported = json.loads(args.autosubs_file.read_text())
+        if reported['week'] == first:
+            assignments = reported['assignments']
+    for team in teams:
+        row = current[team['id']]
+        subs = projected_subs(row, assignments.get(str(team['id']), {}), players,
+                              finished, scheduled_teams, projections[str(first)], team['reserve'])
+        for slot in subs:
+            team['locked'].pop(slot, None)
+        if subs:
+            team['projected_subs'] = subs
     schedule={}
     for w in range(first,15):
         pairs={}
