@@ -67,3 +67,9 @@ Late-week replacement pools still require five eligible free agents at a positio
 ## Rebuilding final reports
 
 `scripts/report_week.py --private-dir /tmp/current-run --week 11` builds the report from fresh private Sleeper matchup/stat/projection snapshots, preceding weekly results, the DynastyProcess `db_playerids.csv` crosswalk (saved as `playerids.csv`), and nflverse `play_by_play_2026.parquet` (saved as `pbp-2026.parquet`). Install pandas, pyarrow, matplotlib, NumPy and SciPy locally. Raw files stay private. The workflow requires final NFL games, unique effective starters, and official point reconciliation. Offensive and kicking scoring is mapped to plays; defense and unlocalized scoring settle at game end and are excluded from pivotal-play labels. This limitation is visible in each generated report and chart. Existing Week 9 remains unchanged.
+
+## Checking Sleeper AutoSubs
+
+The public matchup API provides official starters and scores. To check assigned AutoSubs, run the refresh with `SLEEPER_AUTH_TOKEN` set in the environment to a valid Sleeper session token for a league member. The refresh queries the web app’s `matchup_legs.subs` field and stops if the signed-in lookup fails. That field records assignments. Official scores still come from the public matchup API. Keep the token out of commands, files and logs.
+
+When signed-in access is unavailable, pass `--autosubs-file` with a private JSON file such as `{"week":14,"assignments":{"7":{"12495":"5846"}}}`. The mapping is roster ID → starter ID → substitute ID. The refresh uses only assignments for the forecast week and labels eligible unplayed substitutes as projected AutoSubs on the dashboard.
