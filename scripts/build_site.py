@@ -36,7 +36,18 @@ week_labels = {
  'Weeks 11–17': f"Weeks {dashboard['next_week']+1}–17",
  'Weeks 1–9 history': f"Weeks 1–{dashboard['completed_week']} history",
 }
-method = re.sub('|'.join(re.escape(label) for label in week_labels), lambda match: week_labels[match.group()], method)
+if dashboard['next_week'] >= 15:
+    week_labels['Weeks 10–14 follow the actual league schedule and add simulated wins, points for and points against.'] = (
+        'Regular-season records and seeds are set. The forecast follows the official bracket and carries forward completed playoff results.'
+    )
+    if dashboard['next_week'] == 16:
+        week_labels['Weeks 11–17 use each week’s Sleeper projections and re-optimize current rosters.'] = 'Week 17 uses its own Sleeper projections to re-optimize current rosters.'
+    elif dashboard['next_week'] == 17:
+        week_labels['Weeks 11–17 use each week’s Sleeper projections and re-optimize current rosters. Players with forecasts can return or be activated from reserve in those future weeks. This simplifying recovery assumption is not a medical forecast. '] = ''
+        week_labels['Weeks 10–17'] = 'Week 17'
+    method = method.replace('Percentages near zero or one reflect simulated frequency, not mathematical elimination or clinching.',
+                            'Playoff qualification and byes are official. Championship odds for teams still alive reflect simulated frequencies.')
+method = re.sub('|'.join(re.escape(label) for label in sorted(week_labels, key=len, reverse=True)), lambda match: week_labels[match.group()], method)
 method = method.replace('<h2>Sources and attribution</h2>', '<p>For an in-progress fantasy week, ESPN game status confirms completed NFL games. Sleeper starting slots from those games remain fixed at their earned points with zero remaining variance. Only unplayed slots are optimized; bench and free-agent players from finished games are unavailable. Future weeks retain the original projection-error variance model. Standings and GOTW finality advance only when Sleeper marks the fantasy week completed. If an NFL game is still live, the refresh stops rather than treating partial scores as final.</p><p>Missing defense counters (three-and-outs, fourth-down stops, passes defended, special-teams forced/recovered fumbles and touchdowns, safeties and defensive two-point returns) use five pseudo-games of the NFL mean alongside each team’s preceding games. Absent mutually exclusive points/yardage bands remain zero. A rolling Weeks 2–8 check across 210 team-games reduced aggregate missing-counter RMSE from 1.621 without shrinkage to 1.500 with this rule; this checks the supplement, not overall forecast calibration.</p><p>Positional uncertainty constants are retained in data/model-uncertainty.json. They were recovered from published forecasts in commits 0ef0a34 and d66a8b2 and the prior snapshot; all published matchup variances were reproduced to within 0.00000001 points squared. No odds were fitted to Sleeper app percentages.</p><h2>Sources and attribution</h2>')
 method = method.replace('<h2>Sources and attribution</h2>', '<p>After games finish, a replacement level is unavailable if fewer than five eligible unrostered players remain at that position. Fully rostered or earned slots do not require a replacement baseline. FLEX uses the best verified eligible positional level; an unfillable vacancy stops the refresh rather than inventing a baseline.</p><h2>Sources and attribution</h2>')
 method = method.replace('<h2>Sources and attribution</h2>', '<p>Beginning with Week 10, report charts reconcile offensive and kicking play totals against Sleeper effective starters. Defense scoring is settled at the end of its NFL game and excluded from pivotal-play labels. These charts show the baseline probability model without a sensitivity band.</p><h2>Sources and attribution</h2>')

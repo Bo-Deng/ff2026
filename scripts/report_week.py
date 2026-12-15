@@ -229,7 +229,11 @@ def main():
             pivot=top[0];prose+=f'The largest modeled scoring-only play effect changed {e(summary["teams"][0]["name"])}’s win chance by {pivot["effect"]:+.1f} percentage points: {e(pivot["desc"])}'
         prose+='</p>'
     prose+='<p class="note">Charts use current historical-week projections, not verified pre-kickoff archives. Defense scoring is settled at NFL game end; other categories not localized to individual plays are also settled at game end; these adjustments are excluded from pivotal-play labels. The charts do not reconstruct injury exits or changing usage.</p>'
-    sources=['league','users','players','rosters',f'match-{w}',f'stats-{w}',f'proj-{w}'];asof=min(datetime.datetime.fromtimestamp((a.private_dir/(s+'.json')).stat().st_mtime,datetime.timezone.utc) for s in sources).isoformat()
+    sources = ['league.json', 'users.json', 'players.json', 'rosters.json',
+               f'proj-{w}.json', 'playerids.csv', 'pbp-2026.parquet']
+    sources += [f'{kind}-{week}.json' for week in range(1, w + 1) for kind in ('stats', 'match')]
+    asof = min(datetime.datetime.fromtimestamp((a.private_dir / source).stat().st_mtime, datetime.timezone.utc)
+               for source in sources).isoformat()
     prose+=f'<p class="small">Source snapshot: {e(asof)}. Final scores remain subject to official stat corrections.</p>'
     (R/f'content/week-{w:02}.html').write_text(prose)
     (R/f'data/week-{w:02}.json').write_text(json.dumps(dict(week=w,season=2026,as_of=asof,matchups=summaries),indent=2))

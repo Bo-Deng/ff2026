@@ -17,10 +17,11 @@ N = 100_000
 SEED = 202610
 FIRST = D['completed_week'] + 1
 WEEKS = list(range(FIRST, 18))
-assert 1 <= FIRST <= 15, "Completed playoff rounds require bracket reconciliation before refresh"
+assert 1 <= FIRST <= 17
 assert len(TEAMS) == 8 and D['settings']['playoff_teams'] == 6
 assert D['settings']['playoff_week_start'] == 15
 assert D['settings']['playoff_round_type'] == 0
+assert D['settings']['playoff_type'] == 0
 
 def lineup(team, week):
     slots = D['slots']
@@ -126,20 +127,54 @@ def advance(a,b,week):
     seed_a = (order == a[:,None]).argmax(axis=1)
     seed_b = (order == b[:,None]).argmax(axis=1)
     return np.where((a_score>b_score)|((a_score==b_score)&(seed_a<seed_b)), a,b)
-q45 = advance(order[:,3],order[:,4],15)
-q36 = advance(order[:,2],order[:,5],15)
-s1 = advance(order[:,0],q45,16)
-s2 = advance(order[:,1],q36,16)
-champion = advance(s1,s2,17)
+if FIRST <= 14:
+    q45 = advance(order[:,3],order[:,4],15)
+    q36 = advance(order[:,2],order[:,5],15)
+    s1 = advance(order[:,0],q45,16)
+    s2 = advance(order[:,1],q36,16)
+    champion = advance(s1,s2,17)
+else:
+    # Once the bracket is set, use its slots and recorded winners.
+    bracket = sorted(D['bracket'], key=lambda game: game['r'])
+    winners = {}
+    fixed_entrants = set()
+    bye_entrants = set()
+    for game in bracket:
+        if game.get('p') not in (None, 1):
+            continue
+        week = 14 + game['r']
+        entrants = []
+        for side in ('t1', 't2'):
+            if source := game.get(side + '_from'):
+                entrants.append(winners[source['w']])
+            else:
+                rid = game[side]
+                fixed_entrants.add(index[rid])
+                if game['r'] == 2:
+                    bye_entrants.add(index[rid])
+                entrants.append(np.full(N, index[rid]))
+        a,b = entrants
+        if week < FIRST:
+            w,l = index[game['w']],index[game['l']]
+            assert np.all(((a == w) & (b == l)) | ((a == l) & (b == w)))
+            winners[game['m']] = np.full(N, w)
+        else:
+            winners[game['m']] = advance(a,b,week)
+        if game.get('p') == 1:
+            champion = winners[game['m']]
+    assert len(fixed_entrants) == 6 and len(bye_entrants) == 2
+    assert np.all(np.isin(order[:,:6], list(fixed_entrants)))
+    assert np.all(np.isin(order[:,:2], list(bye_entrants)))
 playoffs = np.bincount(order[:,:6].ravel(),minlength=8)/N
 byes = np.bincount(order[:,:2].ravel(),minlength=8)/N
 titles = np.bincount(champion,minlength=8)/N
 assert abs(playoffs.sum()-6)<1e-10 and abs(byes.sum()-2)<1e-10 and abs(titles.sum()-1)<1e-10
 current = sorted(TEAMS,key=lambda t:(t['wins']+.5*t['ties'],t['pf'],t['pa']),reverse=True)
 table=[]
+active_teams = {rid for pair in D['schedule'][str(FIRST)] for rid in pair}
 for rank,t in enumerate(current,1):
     i=index[t['id']]
-    table.append({k:t[k] for k in ('id','name','wins','losses','ties','pf','pa')} | {'rank':rank,'projected':means[0,i],'playoffs':playoffs[i],'bye':byes[i],'champion':titles[i],'expected_wins':float(wins[:,i].mean())})
+    table.append({k:t[k] for k in ('id','name','wins','losses','ties','pf','pa')} | {'rank':rank,'projected':means[0,i] if t['id'] in active_teams else None,'playoffs':playoffs[i],'bye':byes[i],'champion':titles[i],'expected_wins':float(wins[:,i].mean())})
 matchups=[]
 for a,b in D['schedule'][str(FIRST)]:
     i,j=index[a],index[b]
@@ -150,6 +185,8 @@ public_matchups = [{'teams':[{'name':t['name'],'points':t['points'],'probability
 public_standings = [{k:v for k,v in t.items() if k not in ('pa','expected_wins','id')} for t in table]
 out={'in_progress':D.get('in_progress',False),'as_of':D['as_of'],'completed_week':D['completed_week'],'next_week':FIRST,'simulations':N,'seed':SEED,'standings':public_standings,'matchups':public_matchups,'replacement_levels':{p:v['points'] for p,v in D['replacements'][str(FIRST)].items()}}
 (ROOT/'data/dashboard.json').write_text(json.dumps(out,indent=2))
-for t in table: print(t['name'],f"W{FIRST} {t['projected']:.1f} | playoffs {t['playoffs']:.1%} | bye {t['bye']:.1%} | champion {t['champion']:.1%}")
+for t in table:
+    projected = f"{t['projected']:.1f}" if t['projected'] is not None else '—'
+    print(t['name'],f"W{FIRST} {projected} | playoffs {t['playoffs']:.1%} | bye {t['bye']:.1%} | champion {t['champion']:.1%}")
 for m in matchups:
     for t in m['teams']: print(t['name'],f"{t['probability']:.1%}", 'replacements:',[(p['slot'],p['name'],p['points']) for p in t['players'] if p['replacement']])

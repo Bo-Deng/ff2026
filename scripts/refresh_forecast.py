@@ -50,7 +50,10 @@ def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
         payload = dict(pool.map(lambda task:(task[0],get(*task)), tasks))
     assert all(v for k,v in payload.items() if k != f'stats-{first}'), 'Empty source payload'
-    assert all(r['settings']['wins']+r['settings']['losses']+r['settings']['ties']==completed for r in roster)
+    settings = league['settings']
+    regular_end = settings['playoff_week_start'] - 1
+    regular_completed = min(completed, regular_end)
+    assert all(r['settings']['wins']+r['settings']['losses']+r['settings']['ties']==regular_completed for r in roster)
     aliases = json.loads((ROOT/'data/gotw.json').read_text())['aliases']
     teams=[]
     for r in roster:
@@ -58,7 +61,7 @@ def main():
         teams.append(dict(id=r['roster_id'],name=aliases.get(name,name),players=sorted(set((r['players'] or [])+(r['reserve'] or []))),reserve=(r['reserve'] or [])+(r.get('taxi') or []),wins=s['wins'],losses=s['losses'],ties=s['ties']))
     # Sleeper can post a final matchup correction before updating its roster totals.
     totals = {team['id']: {'pf': 0.0, 'pa': 0.0, 'wins': 0, 'losses': 0, 'ties': 0} for team in teams}
-    for week in range(1, completed + 1):
+    for week in range(1, regular_completed + 1):
         games = {}
         matchups = payload[f'match-{week}']
         assert len(matchups) == len(teams) and {row['roster_id'] for row in matchups} == totals.keys()
@@ -161,12 +164,36 @@ def main():
         if subs:
             team['projected_subs'] = subs
     schedule={}
-    for w in range(first,15):
+    for w in range(first, regular_end + 1):
         pairs={}
         for r in payload[f'match-{w}']:pairs.setdefault(r['matchup_id'],[]).append(r['roster_id'])
         assert len(pairs)==4 and all(len(v)==2 for v in pairs.values())
         schedule[str(w)]=[sorted(v) for k,v in sorted(pairs.items())]
-    forecast=dict(as_of=min(times.values()),completed_week=completed,teams=teams,players=metadata,projections=projections,replacements=replacements,schedule=schedule,slots=[p for p in league['roster_positions'] if p not in ('BN','IR')],in_progress=bool(finished),unavailable=unavailable,settings=league['settings'],uncertainty=json.loads((ROOT/'data/model-uncertainty.json').read_text()),final_scores={})
+    if first > regular_end:
+        games = {game['m']: game for game in bracket}
+        current_pairs = []
+        for game in bracket:
+            week = regular_end + game['r']
+            if game.get('p') not in (None, 1) or week > first:
+                continue
+            entrants = []
+            for side in ('t1', 't2'):
+                source = game.get(side + '_from')
+                entrant = games[source['w']]['w'] if source else game[side]
+                assert entrant is not None and game[side] in (None, entrant), 'Incomplete official bracket'
+                entrants.append(entrant)
+            assert len(set(entrants)) == 2
+            if week < first:
+                assert {game['w'], game['l']} == set(entrants), 'Missing final playoff result'
+            else:
+                assert game['w'] is None, 'Current playoff round already has a winner; recheck Sleeper finality'
+                if finished:
+                    a, b = (current[rid] for rid in entrants)
+                    assert a['matchup_id'] == b['matchup_id'], 'Live matchup data differs from the championship bracket'
+                current_pairs.append(entrants)
+        assert len(current_pairs) == (2 if first < 17 else 1), 'Incomplete championship matchups'
+        schedule[str(first)] = current_pairs
+    forecast=dict(as_of=min(times.values()),completed_week=completed,teams=teams,players=metadata,projections=projections,replacements=replacements,schedule=schedule,slots=slots,in_progress=bool(finished),unavailable=unavailable,settings=settings,bracket=bracket,uncertainty=json.loads((ROOT/'data/model-uncertainty.json').read_text()),final_scores={})
     (private/'forecast-input.json').write_text(json.dumps(forecast))
     (private/'source-times.json').write_text(json.dumps(times,indent=2))
     # Reconcile only completed official GOTW scores; never promote live scores.
