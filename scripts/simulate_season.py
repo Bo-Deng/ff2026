@@ -97,7 +97,17 @@ def lineup(team, week):
     assert len({p['id'] for p in chosen if p['id']}) == sum(p['id'] is not None for p in chosen)
     return {'points':sum(p['points'] for p in chosen), 'variance':sum(p['variance'] for p in chosen), 'players':chosen}
 
-lineups = {w:[lineup(t,w) for t in TEAMS] for w in WEEKS}
+# The current round only draws scores for teams with a championship matchup.
+# Keep the draw grid indexed by all teams so the fixed-seed stream stays stable.
+active_teams = {rid for pair in D['schedule'][str(FIRST)] for rid in pair}
+lineups = {
+    week: [
+        lineup(team, week) if week != FIRST or team['id'] in active_teams
+        else {'points': 0.0, 'variance': 0.0, 'players': []}
+        for team in TEAMS
+    ]
+    for week in WEEKS
+}
 means = np.array([[x['points'] for x in lineups[w]] for w in WEEKS])
 sds = np.sqrt([[x['variance'] for x in lineups[w]] for w in WEEKS])
 index = {t['id']:i for i,t in enumerate(TEAMS)}
@@ -171,7 +181,6 @@ titles = np.bincount(champion,minlength=8)/N
 assert abs(playoffs.sum()-6)<1e-10 and abs(byes.sum()-2)<1e-10 and abs(titles.sum()-1)<1e-10
 current = sorted(TEAMS,key=lambda t:(t['wins']+.5*t['ties'],t['pf'],t['pa']),reverse=True)
 table=[]
-active_teams = {rid for pair in D['schedule'][str(FIRST)] for rid in pair}
 for rank,t in enumerate(current,1):
     i=index[t['id']]
     table.append({k:t[k] for k in ('id','name','wins','losses','ties','pf','pa')} | {'rank':rank,'projected':means[0,i] if t['id'] in active_teams else None,'playoffs':playoffs[i],'bye':byes[i],'champion':titles[i],'expected_wins':float(wins[:,i].mean())})
