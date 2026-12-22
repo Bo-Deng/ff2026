@@ -14,7 +14,7 @@ from scipy.special import ndtr
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from refresh_forecast import DEF_COUNTERS
+from refresh_forecast import DEF_COUNTERS, completed_playoff_result
 
 R=Path(__file__).resolve().parents[1]
 LATERAL = re.compile(r'\bLateral to (\d+)-(.+?) to [^.]+? for (?:(-?\d+) yards?|no gain)\b')
@@ -48,10 +48,32 @@ def main():
     users={u['user_id']:aliases.get(u['display_name'],u['display_name']) for u in read('users')}
     names={r['roster_id']:users[r['owner_id']] for r in read('rosters')}
     scoring=league['scoring_settings'];uncertainty=json.loads((R/'data/model-uncertainty.json').read_text())
-    matches=read(f'match-{w}');prior={m['roster_id']:m for m in read(f'match-{w-1}')}
+    def played_matchups(week):
+        return [row for row in read(f'match-{week}') if row['matchup_id'] is not None]
+
+    matches = played_matchups(w)
+    prior = {row['roster_id']: row for row in played_matchups(w - 1)}
+    groups = collections.defaultdict(list)
+    for row in matches:
+        groups[row['matchup_id']].append(row)
+    assert groups and all(len(pair) == 2 for pair in groups.values()), 'Incomplete league matchups'
+    if w >= league['settings']['playoff_week_start']:
+        games = [game for game in read('bracket')
+                 if game['r'] == w - league['settings']['playoff_week_start'] + 1]
+        outcomes = {}
+        for game in games:
+            entrants = (game['t1'], game['t2'])
+            assert None not in entrants, 'Official playoff matchup is missing an entrant'
+            outcomes[frozenset(entrants)] = completed_playoff_result(game, entrants, matches)[0]
+        assert outcomes, 'Missing official playoff results'
+        assert outcomes.keys() <= {frozenset(row['roster_id'] for row in pair) for pair in groups.values()}
+    else:
+        outcomes = {}
+
     for m in matches:
         assert abs(sum(m['starters_points'])-m['points'])<.011,'Effective lineup score mismatch'
-        assert len(m['starters'])==len(set(m['starters'])), 'Duplicate effective starter'
+        starters = [sid for sid in m['starters'] if sid != '0']
+        assert len(starters) == len(set(starters)), 'Duplicate effective starter'
     stats={s['player_id']:s for s in read(f'stats-{w}')}
     player_numbers=collections.defaultdict(set)
     for sid, row in stats.items():
@@ -158,9 +180,9 @@ def main():
             x+=(end-start)/3600
             if i<len(windows)-1:x+=.35
         return x
-    groups=collections.defaultdict(list)
-    for m in matches:groups[m['matchup_id']].append(m)
-    summaries=[];contexts=[];fig,axes=plt.subplots(4,1,figsize=(15,19))
+    summaries=[];contexts=[]
+    fig, axes = plt.subplots(len(groups), 1, figsize=(15, 4.75 * len(groups)), squeeze=False)
+    axes = axes[:, 0]
     for ax,(mid,pair) in zip(axes,sorted(groups.items())):
         assert len(pair)==2
         aa,bb=pair;sets=[set(t['starters']) for t in pair];actual=[0.,0.];remaining={g:1. for g in games};timeline=[];pivots=[]
@@ -184,7 +206,13 @@ def main():
             if any(abs(v)>.00001 for v in changes) and not event['adjustment']:
                 pivots.append(dict(effect=100*(after-before),probability=after,x=compress(event['time']),time=event['time'],desc=event['desc'],changes=changes))
         for j,team in enumerate(pair):assert abs(actual[j]-team['points'])<.011,(names[team['roster_id']],actual[j],team['points'])
-        winner=max(pair,key=lambda x:x['points']);loser=min(pair,key=lambda x:x['points'])
+        ids = frozenset(team['roster_id'] for team in pair)
+        if ids in outcomes:
+            winner = next(team for team in pair if team['roster_id'] == outcomes[ids])
+            loser = next(team for team in pair if team is not winner)
+            assert winner['points'] >= loser['points']
+        else:
+            winner=max(pair,key=lambda x:x['points']);loser=min(pair,key=lambda x:x['points'])
         summary=dict(matchup_id=mid,teams=[dict(roster_id=t['roster_id'],name=names[t['roster_id']],points=t['points']) for t in pair],winner=names[winner['roster_id']],winner_id=winner['roster_id'],margin=round(winner['points']-loser['points'],2));summaries.append(summary)
         x,y=zip(*timeline);ax.plot(x,100*np.array(y),color='#167d8d',lw=1.6);ax.set_ylim(-3,103);ax.set_yticks([0,25,50,75,100]);ax.grid(alpha=.15)
         ax.set_title(f"{names[aa['roster_id']]} {aa['points']:.2f} — {names[bb['roster_id']]} {bb['points']:.2f}",loc='left',fontweight='bold',fontsize=13)
@@ -207,20 +235,36 @@ def main():
     fig.text(.01,.001,'Sources: Sleeper; nflverse/nflfastR (CC BY 4.0); DynastyProcess. Scoring-only play effects; not archived live odds.\nUnlocalized scoring categories settle at NFL game end and are excluded from play labels. Effective lineups fixed retrospectively.',fontsize=9)
     fig.tight_layout(rect=(0,.035,1,.97))
     fig.savefig(R/f'docs/assets/week-{w:02}.png',dpi=150,bbox_inches='tight');plt.close(fig)
-    e=html.escape;mean=statistics.mean(m['points'] for m in matches);prevmean=statistics.mean(m['points'] for m in prior.values())
-    prose=f'<p>Average scoring reached <strong>{mean:.2f}</strong>, a change of {mean-prevmean:+.2f} ({(mean/prevmean-1)*100:+.1f}%) from Week {w-1}. The median was {statistics.median(m["points"] for m in matches):.2f}.</p>'
-    prose+='<h2>Week-over-week scoring</h2><div class="table"><table><thead><tr><th>Team</th><th>Previous week</th><th>This week</th><th>Change</th><th>Scoring rank</th></tr></thead><tbody>'
-    ranked=sorted(matches,key=lambda m:m['points'],reverse=True)
-    for rank,m in enumerate(ranked,1):
-        old=prior[m['roster_id']]['points'];prose+=f'<tr><td>{e(names[m["roster_id"]])}</td><td>{old:.2f}</td><td>{m["points"]:.2f}</td><td>{m["points"]-old:+.2f}</td><td>{rank}</td></tr>'
-    prose+='</tbody></table></div><h2>Trends through Week '+str(w)+'</h2><ul>'
-    allweeks={week:{r['roster_id']:r['points'] for r in read(f'match-{week}')} for week in range(1,w+1)}
+    e = html.escape
+    mean = statistics.mean(m['points'] for m in matches)
+    ranked = sorted(matches, key=lambda m: m['points'], reverse=True)
+    comparable = [m for m in matches if m['roster_id'] in prior]
+    prose = f'<p>Teams with a matchup averaged <strong>{mean:.2f}</strong> points. The median was {statistics.median(m["points"] for m in matches):.2f}.'
+    if comparable:
+        change = statistics.mean(m['points'] - prior[m['roster_id']]['points'] for m in comparable)
+        prose += f' Teams that played in both weeks averaged {change:+.2f} points compared with Week {w-1}.'
+    prose += '</p>'
+    prose += '<h2>Week-over-week scoring</h2><div class="table"><table><thead><tr><th>Team</th><th>Previous week</th><th>This week</th><th>Change</th><th>Scoring rank</th></tr></thead><tbody>'
+    for rank, m in enumerate(ranked, 1):
+        rid = m['roster_id']
+        previous = prior.get(rid)
+        old_score = f'{previous["points"]:.2f}' if previous else 'Bye'
+        change = f'{m["points"]-previous["points"]:+.2f}' if previous else '—'
+        prose += f'<tr><td>{e(names[rid])}</td><td>{old_score}</td><td>{m["points"]:.2f}</td><td>{change}</td><td>{rank}</td></tr>'
+    prose += f'</tbody></table></div><h2>Trends through Week {w}</h2><ul>'
+    allweeks = [{row['roster_id']: row['points'] for row in played_matchups(week)} for week in range(1,w+1)]
     for m in ranked:
-        rid=m['roster_id'];values=[allweeks[k][rid] for k in range(1,w+1)];last3=statistics.mean(values[-3:]);allplay=sum(sum(v>other for oid,other in allweeks[k].items() if oid!=rid) for k,v in enumerate(values,1))
-        high=' A new season high.' if values[-1]>max(values[:-1]) else ''
-        prose+=f'<li><strong>{e(names[rid])}:</strong> {values[-1]-values[-2]:+.2f} points from last week; three-week average {last3:.2f}, season average {statistics.mean(values):.2f}. All-play wins: {allplay} of {7*w}.{high}</li>'
+        rid = m['roster_id']
+        played = [scores for scores in allweeks if rid in scores]
+        values = [scores[rid] for scores in played]
+        last3 = statistics.mean(values[-3:])
+        allplay = sum(sum(points > other for oid, other in scores.items() if oid != rid)
+                      for scores, points in zip(played, values))
+        comparisons = sum(len(scores)-1 for scores in played)
+        high = ' A new season high.' if len(values)>1 and values[-1]>max(values[:-1]) else ''
+        prose += f'<li><strong>{e(names[rid])}.</strong> Average over the last three matchups {last3:.2f}, season average {statistics.mean(values):.2f}. All-play wins {allplay} of {comparisons}.{high}</li>'
     prose+='</ul><h2>Highest-scoring starters</h2><div class="table"><table><thead><tr><th>Player</th><th>Fantasy team</th><th>Points</th></tr></thead><tbody>'
-    leaders=sorted([(points,sid,names[m['roster_id']]) for m in matches for sid,points in zip(m['starters'],m['starters_points'])],reverse=True)[:8]
+    leaders=sorted([(points,sid,names[m['roster_id']]) for m in matches for sid,points in zip(m['starters'],m['starters_points']) if sid != '0'],reverse=True)[:8]
     for points,sid,team in leaders:prose+=f'<tr><td>{e(players[sid].get("full_name") or sid)}</td><td>{e(team)}</td><td>{points:.2f}</td></tr>'
     prose+='</tbody></table></div><h2>Matchup context and pivotal plays</h2>'
     for summary,top in contexts:
@@ -231,6 +275,8 @@ def main():
     prose+='<p class="note">Charts use current historical-week projections, not verified pre-kickoff archives. Defense scoring is settled at NFL game end; other categories not localized to individual plays are also settled at game end; these adjustments are excluded from pivotal-play labels. The charts do not reconstruct injury exits or changing usage.</p>'
     sources = ['league.json', 'users.json', 'players.json', 'rosters.json',
                f'proj-{w}.json', 'playerids.csv', 'pbp-2026.parquet']
+    if outcomes:
+        sources.append('bracket.json')
     sources += [f'{kind}-{week}.json' for week in range(1, w + 1) for kind in ('stats', 'match')]
     asof = min(datetime.datetime.fromtimestamp((a.private_dir / source).stat().st_mtime, datetime.timezone.utc)
                for source in sources).isoformat()

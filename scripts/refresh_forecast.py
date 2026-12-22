@@ -16,6 +16,22 @@ POSITIONS = ('QB','RB','WR','TE','K','DEF')
 DEF_COUNTERS = ('def_3_and_out','def_4_and_stop','def_pass_def','def_st_ff',
                 'def_st_fum_rec','def_st_td','safe','def_2pt')
 
+def completed_playoff_result(game, entrants, matchups):
+    """Reconcile a completed round even if the bracket feed is still catching up."""
+    rows = {row['roster_id']: row for row in matchups}
+    a, b = (rows[rid] for rid in entrants)
+    assert a['matchup_id'] is not None and a['matchup_id'] == b['matchup_id'], 'Playoff result differs from the fixed bracket'
+    for row in (a, b):
+        assert abs(sum(row['starters_points']) - row['points']) < .011, 'Playoff score does not match the effective lineup'
+    if game['w'] is not None:
+        assert {game['w'], game['l']} == set(entrants)
+        assert rows[game['w']]['points'] >= rows[game['l']]['points']
+        return game['w'], game['l']
+    assert game['l'] is None and a['points'] != b['points'], 'Missing official resolution of a playoff result'
+    winner, loser = (a, b) if a['points'] > b['points'] else (b, a)
+    return winner['roster_id'], loser['roster_id']
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--private-dir', type=Path, required=True)
@@ -169,6 +185,7 @@ def main():
         for r in payload[f'match-{w}']:pairs.setdefault(r['matchup_id'],[]).append(r['roster_id'])
         assert len(pairs)==4 and all(len(v)==2 for v in pairs.values())
         schedule[str(w)]=[sorted(v) for k,v in sorted(pairs.items())]
+    bracket_pending = False
     if first > regular_end:
         games = {game['m']: game for game in bracket}
         current_pairs = []
@@ -184,7 +201,8 @@ def main():
                 entrants.append(entrant)
             assert len(set(entrants)) == 2
             if week < first:
-                assert {game['w'], game['l']} == set(entrants), 'Missing final playoff result'
+                bracket_pending |= game['w'] is None
+                game['w'], game['l'] = completed_playoff_result(game, entrants, payload[f'match-{week}'])
             else:
                 assert game['w'] is None, 'Current playoff round already has a winner; recheck Sleeper finality'
                 if finished:
@@ -193,7 +211,7 @@ def main():
                 current_pairs.append(entrants)
         assert len(current_pairs) == (2 if first < 17 else 1), 'Incomplete championship matchups'
         schedule[str(first)] = current_pairs
-    forecast=dict(as_of=min(times.values()),completed_week=completed,teams=teams,players=metadata,projections=projections,replacements=replacements,schedule=schedule,slots=slots,in_progress=bool(finished),unavailable=unavailable,settings=settings,bracket=bracket,uncertainty=json.loads((ROOT/'data/model-uncertainty.json').read_text()),final_scores={})
+    forecast=dict(as_of=min(times.values()),completed_week=completed,teams=teams,players=metadata,projections=projections,replacements=replacements,schedule=schedule,slots=slots,in_progress=bool(finished),unavailable=unavailable,settings=settings,bracket=bracket,bracket_pending=bracket_pending,uncertainty=json.loads((ROOT/'data/model-uncertainty.json').read_text()),final_scores={})
     (private/'forecast-input.json').write_text(json.dumps(forecast))
     (private/'source-times.json').write_text(json.dumps(times,indent=2))
     # Reconcile only completed official GOTW scores; never promote live scores.

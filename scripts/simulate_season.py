@@ -192,7 +192,7 @@ for a,b in D['schedule'][str(FIRST)]:
     matchups.append({'teams':[{'id':a,'name':TEAMS[i]['name'],'probability':p,**lineups[FIRST][i]}, {'id':b,'name':TEAMS[j]['name'],'probability':1-p,**lineups[FIRST][j]}]})
 public_matchups = [{'teams':[{'name':t['name'],'points':t['points'],'probability':t['probability'],'players':[{'slot':p['slot'],'name':p['name'],'points':p['points'],'replacement':p['replacement'],'actual':p['actual']} | ({'autosub':True} if p.get('autosub') else {}) for p in t['players']]} for t in m['teams']]} for m in matchups]
 public_standings = [{k:v for k,v in t.items() if k not in ('pa','expected_wins','id')} for t in table]
-out={'in_progress':D.get('in_progress',False),'as_of':D['as_of'],'completed_week':D['completed_week'],'next_week':FIRST,'simulations':N,'seed':SEED,'standings':public_standings,'matchups':public_matchups,'replacement_levels':{p:v['points'] for p,v in D['replacements'][str(FIRST)].items()}}
+out={'in_progress':D.get('in_progress',False),'bracket_pending':D.get('bracket_pending',False),'as_of':D['as_of'],'completed_week':D['completed_week'],'next_week':FIRST,'simulations':N,'seed':SEED,'standings':public_standings,'matchups':public_matchups,'replacement_levels':{p:v['points'] for p,v in D['replacements'][str(FIRST)].items()}}
 (ROOT/'data/dashboard.json').write_text(json.dumps(out,indent=2))
 for t in table:
     projected = f"{t['projected']:.1f}" if t['projected'] is not None else '—'
