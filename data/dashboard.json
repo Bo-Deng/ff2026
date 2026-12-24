@@ -1,7 +1,7 @@
 {
   "in_progress": false,
-  "bracket_pending": true,
-  "as_of": "2026-12-23T06:01:07.366123+00:00",
+  "bracket_pending": false,
+  "as_of": "2026-12-24T05:58:47.522825+00:00",
   "completed_week": 15,
   "next_week": 16,
   "simulations": 100000,
@@ -14,10 +14,10 @@
       "ties": 0,
       "pf": 2581.53,
       "rank": 1,
-      "projected": 187.38109130639097,
+      "projected": 190.23829130639098,
       "playoffs": 1.0,
       "bye": 1.0,
-      "champion": 0.50763
+      "champion": 0.44199
     },
     {
       "name": "jasmiine",
@@ -26,10 +26,10 @@
       "ties": 0,
       "pf": 2356.55,
       "rank": 2,
-      "projected": 156.97163867481203,
+      "projected": 157.83683867481204,
       "playoffs": 1.0,
       "bye": 1.0,
-      "champion": 0.23418
+      "champion": 0.2178
     },
     {
       "name": "Alexis",
@@ -38,10 +38,10 @@
       "ties": 0,
       "pf": 2294.7,
       "rank": 3,
-      "projected": 148.79885070488723,
+      "projected": 154.62765070488723,
       "playoffs": 1.0,
       "bye": 0.0,
-      "champion": 0.12957
+      "champion": 0.14626
     },
     {
       "name": "riripanini",
@@ -50,10 +50,10 @@
       "ties": 0,
       "pf": 2231.13,
       "rank": 4,
-      "projected": 159.28294393796992,
+      "projected": 174.0522597274436,
       "playoffs": 1.0,
       "bye": 0.0,
-      "champion": 0.12862
+      "champion": 0.19395
     },
     {
       "name": "RoyalCobalt",
@@ -109,48 +109,48 @@
       "teams": [
         {
           "name": "btbchip",
-          "points": 187.38109130639097,
-          "probability": 0.7606426918272612,
+          "points": 190.23829130639098,
+          "probability": 0.6547491777332461,
           "players": [
             {
               "slot": "QB",
               "name": "Joe Burrow",
-              "points": 23.5496,
+              "points": 23.652800000000003,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "RB",
-              "name": "Chuba Hubbard",
-              "points": 19.0,
+              "name": "Jahmyr Gibbs",
+              "points": 27.269000000000002,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "RB",
               "name": "Chase Brown",
-              "points": 13.998,
-              "replacement": false,
-              "actual": false
-            },
-            {
-              "slot": "WR",
-              "name": "Christian Watson",
-              "points": 16.45,
-              "replacement": false,
-              "actual": false
-            },
-            {
-              "slot": "WR",
-              "name": "Luther Burden III",
-              "points": 13.976,
+              "points": 14.030000000000001,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "WR",
               "name": "Garrett Wilson",
-              "points": 14.064,
+              "points": 14.125,
+              "replacement": false,
+              "actual": false
+            },
+            {
+              "slot": "WR",
+              "name": "Christian Watson",
+              "points": 15.156,
+              "replacement": false,
+              "actual": false
+            },
+            {
+              "slot": "WR",
+              "name": "Zay Flowers",
+              "points": 15.84,
               "replacement": false,
               "actual": false
             },
@@ -163,36 +163,36 @@
             },
             {
               "slot": "FLEX",
-              "name": "Jahmyr Gibbs",
-              "points": 27.193,
-              "replacement": false,
-              "actual": false
-            },
-            {
-              "slot": "FLEX",
               "name": "Parker Washington",
-              "points": 16.159000000000002,
+              "points": 16.246,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "FLEX",
-              "name": "Zay Flowers",
-              "points": 15.752,
+              "name": "Chuba Hubbard",
+              "points": 19.644,
+              "replacement": false,
+              "actual": false
+            },
+            {
+              "slot": "FLEX",
+              "name": "Sean Tucker",
+              "points": 17.076,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "K",
               "name": "Evan McPherson",
-              "points": 8.879999999999999,
+              "points": 8.89,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "DEF",
               "name": "CLE",
-              "points": 6.554491306390977,
+              "points": 6.504491306390977,
               "replacement": false,
               "actual": false
             }
@@ -200,20 +200,20 @@
         },
         {
           "name": "riripanini",
-          "points": 159.28294393796992,
-          "probability": 0.23935730817273881,
+          "points": 174.0522597274436,
+          "probability": 0.34525082226675385,
           "players": [
             {
               "slot": "QB",
-              "name": "Jordan Love",
-              "points": 19.2864,
+              "name": "Trevor Lawrence",
+              "points": 21.0034,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "RB",
-              "name": "Kenneth Walker III",
-              "points": 18.919,
+              "name": "Rhamondre Stevenson",
+              "points": 15.077,
               "replacement": false,
               "actual": false
             },
@@ -226,64 +226,64 @@
             },
             {
               "slot": "WR",
+              "name": "Amon-Ra St. Brown",
+              "points": 18.514,
+              "replacement": false,
+              "actual": false
+            },
+            {
+              "slot": "WR",
               "name": "George Pickens",
-              "points": 14.690000000000001,
+              "points": 14.834000000000001,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "WR",
-              "name": "Pat Bryant",
-              "points": 14.182,
-              "replacement": false,
-              "actual": false
-            },
-            {
-              "slot": "WR",
-              "name": "Jaylen Waddle",
-              "points": 9.91,
+              "name": "Mike Evans",
+              "points": 14.167,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "TE",
               "name": "Tyler Warren",
-              "points": 11.614,
+              "points": 11.551,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "FLEX",
-              "name": "Rhamondre Stevenson",
-              "points": 15.169,
+              "name": "Kenneth Walker III",
+              "points": 19.035,
+              "replacement": false,
+              "actual": false
+            },
+            {
+              "slot": "FLEX",
+              "name": "Pat Bryant",
+              "points": 14.124,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "FLEX",
               "name": "Jaylen Warren",
-              "points": 12.936,
-              "replacement": false,
-              "actual": false
-            },
-            {
-              "slot": "FLEX",
-              "name": "Justice Hill",
-              "points": 10.07,
+              "points": 12.929,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "K",
               "name": "Brandon Aubrey",
-              "points": 7.57,
+              "points": 7.59,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "DEF",
-              "name": "NYJ",
-              "points": 8.380543937969925,
+              "name": "NO",
+              "points": 8.671859727443609,
               "replacement": false,
               "actual": false
             }
@@ -295,83 +295,83 @@
       "teams": [
         {
           "name": "jasmiine",
-          "points": 156.97163867481203,
-          "probability": 0.5861396445218339,
+          "points": 157.83683867481204,
+          "probability": 0.5336623559972679,
           "players": [
             {
               "slot": "QB",
               "name": "Dak Prescott",
-              "points": 19.4202,
+              "points": 19.857400000000002,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "RB",
               "name": "Derrick Henry",
-              "points": 13.999,
+              "points": 14.108,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "RB",
-              "name": "Breece Hall",
-              "points": 11.212,
+              "name": "Blake Corum",
+              "points": 14.122000000000002,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "WR",
               "name": "Ja'Marr Chase",
-              "points": 19.208000000000002,
-              "replacement": false,
-              "actual": false
-            },
-            {
-              "slot": "WR",
-              "name": "Caleb Douglas",
-              "points": 11.934000000000001,
+              "points": 19.213,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "WR",
               "name": "KC Concepcion Jr.",
-              "points": 12.281,
+              "points": 12.070000000000002,
+              "replacement": false,
+              "actual": false
+            },
+            {
+              "slot": "WR",
+              "name": "CeeDee Lamb",
+              "points": 20.211000000000002,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "TE",
               "name": "Hunter Henry",
-              "points": 8.564,
+              "points": 8.579,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "FLEX",
-              "name": "Blake Corum",
-              "points": 13.811,
+              "name": "Caleb Douglas",
+              "points": 11.856000000000002,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "FLEX",
               "name": "Tre Tucker",
-              "points": 9.982,
+              "points": 9.976,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "FLEX",
-              "name": "CeeDee Lamb",
-              "points": 20.002000000000002,
+              "name": "Breece Hall",
+              "points": 11.276,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "K",
               "name": "Cam Little",
-              "points": 8.08,
+              "points": 8.09,
               "replacement": false,
               "actual": false
             },
@@ -386,34 +386,34 @@
         },
         {
           "name": "Alexis",
-          "points": 148.79885070488723,
-          "probability": 0.41386035547816613,
+          "points": 154.62765070488723,
+          "probability": 0.46633764400273214,
           "players": [
             {
               "slot": "QB",
               "name": "Caleb Williams",
-              "points": 18.7646,
-              "replacement": false,
-              "actual": false
-            },
-            {
-              "slot": "RB",
-              "name": "Tyrone Tracy Jr.",
-              "points": 8.779,
+              "points": 17.5194,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "RB",
               "name": "D'Andre Swift",
-              "points": 13.303,
+              "points": 13.889000000000001,
+              "replacement": false,
+              "actual": false
+            },
+            {
+              "slot": "RB",
+              "name": "Javonte Williams",
+              "points": 15.21,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "WR",
-              "name": "DK Metcalf",
-              "points": 8.863,
+              "name": "Antonio Williams",
+              "points": 9.295,
               "replacement": false,
               "actual": false
             },
@@ -427,35 +427,35 @@
             {
               "slot": "WR",
               "name": "Keenan Allen",
-              "points": 9.41,
+              "points": 9.43,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "TE",
               "name": "Brock Bowers",
-              "points": 18.355999999999998,
+              "points": 18.395,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "FLEX",
-              "name": "Antonio Williams",
-              "points": 9.295,
+              "name": "Ollie Gordon II",
+              "points": 8.864,
+              "replacement": false,
+              "actual": false
+            },
+            {
+              "slot": "FLEX",
+              "name": "Carnell Tate",
+              "points": 14.603,
               "replacement": false,
               "actual": false
             },
             {
               "slot": "FLEX",
               "name": "Tee Higgins",
-              "points": 16.812,
-              "replacement": false,
-              "actual": false
-            },
-            {
-              "slot": "FLEX",
-              "name": "Javonte Williams",
-              "points": 14.984,
+              "points": 17.19,
               "replacement": false,
               "actual": false
             },
@@ -480,10 +480,10 @@
   ],
   "replacement_levels": {
     "QB": 18.108,
-    "RB": 7.6659999999999995,
-    "WR": 8.485,
-    "TE": 7.995,
+    "RB": 7.772,
+    "WR": 8.501,
+    "TE": 8.0,
     "K": 7.380000000000001,
-    "DEF": 8.671859727443609
+    "DEF": 8.520543937969926
   }
 }
